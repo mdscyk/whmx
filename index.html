@@ -242,9 +242,6 @@
         <div class="row"><label>局内攻击</label>
           <div class="field"><input id="atk" type="text" inputmode="decimal" disabled value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
         </div>
-        <div class="row"><label>大攻击 %</label>
-          <div class="field"><input id="atkZone" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
-        </div>
         <div class="row"><label>小攻击</label>
           <div class="field"><input id="inBattleFlatAtk" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
         </div>
@@ -383,7 +380,7 @@ function saveCustomPresets(){
   }
   try{
     localStorage.setItem(LS_KEY, JSON.stringify({counter: customCounter, items}));
-  }catch(e){ /* 隐私模式或容量满时静默失败 */ }
+  }catch(e){}
 }
 
 function loadCustomPresets(){
@@ -668,14 +665,13 @@ function calc(){
   calcAtkPanel();
 
   const inBattleAtk = num('atk');
-  const atkZone     = num('atkZone') / 100;
+  const atkUpPct    = num('atkUp') / 100;
   const flatAtk     = num('inBattleFlatAtk');
-  const atk = inBattleAtk * (1 + atkZone) + flatAtk;
+  const atk = inBattleAtk * (1 + atkUpPct) + flatAtk;
 
   const mult   = val('mult');
   const crit   = val('crit');
   const ys     = val('ys');
-  const atkUp  = val('atkUp');
   const dmgUp  = val('dmgUp');
   const suwei  = val('suwei');
 
@@ -688,7 +684,7 @@ function calc(){
   $('defFactorOut').textContent = defFactor.toFixed(4);
 
   let total = atk * mult * (1 + ys) * crit * defFactor
-            * (1 + atkUp) * (1 + dmgUp) * (1 + suwei);
+            * (1 + dmgUp) * (1 + suwei);
 
   TYPE_CFG.forEach(t => {
     if(!chk('cb_' + t.k)) return;
@@ -851,7 +847,7 @@ const KEEP_IDS = [
   'def','lvl',
   'panelAtk','zhizhiPct','shenzaoPct','kaohePct','weaponPct',
   'changyuLvlAtk','zhizhiFlat','shenzaoFlat','weaponFlat',
-  'gongyan','changyuAtk','atkZone','inBattleFlatAtk'
+  'gongyan','changyuAtk','inBattleFlatAtk'
 ];
 
 app.addEventListener('reset', () => {
@@ -876,7 +872,6 @@ app.addEventListener('reset', () => {
   }, 0);
 });
 
-/* 初始化：先加载自制器者，再渲染 */
 loadCustomPresets();
 refreshClearBtns();
 calc();
