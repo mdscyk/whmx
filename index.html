@@ -1,0 +1,1565 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>物华弥新 · 伤害计算器</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#0f1319;color:#e6ebf2;padding:18px;
+       font:14px/1.5 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  .wrap{max-width:1100px;margin:0 auto}
+  h1{font-size:20px;margin:0 0 8px}
+  .note{color:#8b97a8;font-size:12px;margin:0 0 14px}
+  .presets{display:flex;flex-wrap:wrap;align-items:center;gap:8px;
+           background:#171c24;border:1px solid #242c38;border-radius:12px;padding:10px 14px;margin-bottom:14px}
+  .presets span.lbl{color:#8b97a8;font-size:12px}
+  .preset{background:#1d2a3a;border:1px solid #2f4055;color:#cfe2ff;border-radius:8px;
+          padding:6px 12px;font-size:12px;cursor:pointer;transition:.15s}
+  .preset:hover{background:#263a50;border-color:#4da3ff}
+  .preset.active{background:#2c5a8f;border-color:#4da3ff;color:#fff;
+                 box-shadow:0 0 0 1px #4da3ff inset}
+  .preset.new{background:#1a3326;border-color:#2e5a3f;color:#a7f0c2}
+  .preset.new:hover{background:#234a33;border-color:#4dd18a}
+  .preset.edit{background:#2e2042;border-color:#4a3366;color:#d4b8ff}
+  .preset.edit:hover{background:#3d2a58;border-color:#7a52b5}
+  .preset.edit.active{background:#553a80;border-color:#a47ce0;color:#fff;
+                      box-shadow:0 0 0 1px #a47ce0 inset}
+  .preset.reset{background:#3a2222;border-color:#5a2f2f;color:#ffb3b3}
+  .preset.reset:hover{background:#4a2a2a;border-color:#7a3a3a}
+  .preset:disabled{opacity:.4;cursor:not-allowed;pointer-events:none}
+  .presets .tip2{color:#8b97a8;font-size:12px;margin-top:8px;flex-basis:100%}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+  .card{background:#171c24;border:1px solid #242c38;border-radius:12px;padding:14px}
+  .card h2{font-size:14px;margin:0 0 12px;color:#9dc4ff;font-weight:600}
+  .wide{grid-column:1/-1}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+  .row:last-child{margin-bottom:0}
+  .row label{color:#c3cbd8;font-size:13px}
+  .row label .hint{color:#7d8798;font-size:11px;font-weight:400}
+
+  .atk-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+    gap:6px 18px;
+    margin-bottom:12px;
+  }
+  .atk-grid .row{margin-bottom:0}
+  .atk-grid .field{width:130px}
+  .atk-out{
+    display:flex;flex-wrap:wrap;gap:8px 28px;
+    padding-top:10px;border-top:1px dashed #232b36;
+    font-size:13px;color:#c3cbd8;
+  }
+  .atk-out b{
+    font-variant-numeric:tabular-nums;
+    font-size:15px;
+    color:#ffd166;
+    margin-left:4px;
+  }
+  .atk-out .inb b{color:#5be08a}
+
+  .typerows{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px;margin-bottom:12px}
+  .typerow{display:flex;align-items:center;gap:8px;background:#0e1218;border:1px solid #242c38;
+           border-radius:8px;padding:7px 9px}
+  .typerow .chk{flex:1;display:flex;align-items:center;gap:7px;font-size:13px;cursor:pointer;color:#c3cbd8}
+  .typerow .mini{display:flex;align-items:center;gap:4px;font-size:11px;color:#8b97a8;flex-shrink:0}
+  .typerow.special{background:#121820;border-color:#2f3a4a}
+  .typerow.special > span.lbl{font-size:12px;color:#8b97a8;flex:1}
+  input[type=checkbox]{accent-color:#4da3ff;width:15px;height:15px;cursor:pointer}
+  .defout{margin-top:10px;font-size:12px;color:#8b97a8}
+  .defout b{color:#ffd166;font-variant-numeric:tabular-nums}
+  .result{background:linear-gradient(180deg,#17212b,#141a22)}
+  .big{font-size:38px;font-weight:700;color:#5be08a;font-variant-numeric:tabular-nums;
+       margin-bottom:0;word-break:break-all;line-height:1.2}
+  .author{color:#5c6675;font-size:11px;text-align:center;margin-top:18px;padding-bottom:4px}
+
+  .field{display:flex;align-items:center;gap:5px}
+  .field > input{
+    flex:1;min-width:0;
+    background:#0e1218;border:1px solid #2a3340;border-radius:8px;
+    color:#e6ebf2;padding:6px 8px;font-size:13px;text-align:right;outline:none;
+    font-variant-numeric:tabular-nums;
+    font-family:inherit;
+    transition:border-color .15s;
+  }
+  .field > input:focus{border-color:#4da3ff}
+  .field > input[type=text]{text-align:left}
+  .field > input[readonly]{
+    color:#9dd47a;
+    background:#111a11;
+    border-color:#2a3a2a;
+    cursor:default;
+  }
+  .clear{
+    position:relative;
+    width:18px;height:18px;flex:0 0 18px;
+    border-radius:50%;
+    background:rgba(255,90,90,.12);
+    border:1px solid rgba(255,90,90,.25);
+    color:#ff8888;
+    font-size:0;line-height:0;
+    cursor:pointer;padding:0;
+    transition:opacity .15s, background .15s, transform .1s, color .15s, border-color .15s;
+    opacity:.22;
+    user-select:none;
+  }
+  .clear::before,
+  .clear::after{
+    content:'';
+    position:absolute;
+    top:50%;left:50%;
+    width:8px;height:1.5px;
+    background:currentColor;
+    border-radius:1px;
+    pointer-events:none;
+  }
+  .clear::before{transform:translate(-50%,-50%) rotate(45deg)}
+  .clear::after {transform:translate(-50%,-50%) rotate(-45deg)}
+  .field:hover .clear,
+  .clear.has-value{opacity:1}
+  .clear:hover{background:rgba(255,90,90,.4);color:#fff;border-color:#ff7070;transform:scale(1.08)}
+  .clear:active{transform:scale(.92)}
+
+  .row .field{width:154px}
+  .mrow .field{width:180px}
+  .typerow .mini .field{width:66px}
+  .typerow .mini .field > input{
+    padding:4px 6px;font-size:12px;border-radius:6px;
+  }
+  .typerow .mini .clear{width:14px;height:14px;flex-basis:14px}
+  .typerow .mini .clear::before,
+  .typerow .mini .clear::after{width:6px;height:1.2px}
+  .typerow.special .field{width:92px}
+  .typerow.special .field > input{
+    padding:4px 6px;font-size:12px;border-radius:6px;background:#171c24;
+  }
+
+  .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:100;
+         align-items:center;justify-content:center;padding:20px}
+  .modal.show{display:flex}
+  .modal-content{background:#171c24;border:1px solid #2a3340;border-radius:12px;
+                 padding:20px;max-width:600px;width:100%;max-height:88vh;overflow-y:auto}
+  .modal-content h3{margin:0 0 14px;font-size:16px;color:#9dc4ff}
+  .modal-content h4{margin:16px 0 8px;font-size:13px;color:#9dc4ff;font-weight:600}
+  .mrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+  .mrow label{color:#c3cbd8;font-size:13px}
+  .modal-btns{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+  .modal-btns .primary{background:#2c5a8f;border-color:#4da3ff;color:#fff}
+  .modal-btns .primary:hover{background:#3570b0}
+  .modal-btns button{background:#22303f;border:1px solid #2f4055;color:#cfe2ff;border-radius:8px;
+                     padding:8px 16px;font-size:13px;cursor:pointer;font-family:inherit}
+  .modal-btns .danger{background:#3a2222;border-color:#5a2f2f;color:#ffb3b3;margin-right:auto}
+  .modal-btns .danger:hover{background:#4a2a2a;border-color:#7a3a3a}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>物华弥新 伤害计算器</h1>
+  <p class="note">除攻击、防御、目标等级外，所有输入值在计算前自动除以 100。</p>
+
+  <div class="presets" id="presetBar">
+    <span class="lbl">常用器者：</span>
+    <button type="button" class="preset" data-name="lianzun" onclick="handlePresetClick('lianzun')">莲尊：90全 20攻 45穿 60回增</button>
+    <button type="button" class="preset" data-name="fadian" onclick="handlePresetClick('fadian')">法典：40穿 60全 60构增 40构易</button>
+    <button type="button" class="preset" data-name="celt" onclick="handlePresetClick('celt')">凯尔特：50攻 40全 30穿 30构增 30物增</button>
+    <button type="button" class="preset new" id="newBtn" onclick="openModal()">+ 新建</button>
+    <button type="button" class="preset edit" id="editToggle" onclick="toggleEditMode()">修改</button>
+    <button type="button" class="preset reset" onclick="resetAll()">重置全部</button>
+    <span class="tip2" id="presetTip">使用常用器者时注意勾选正确的伤害类型；再次点击可取消该器者加成，注意重名buff的最高层数。</span>
+  </div>
+
+  <form id="app" onsubmit="return false">
+    <div class="grid">
+
+      <section class="card wide">
+        <h2>攻击面板</h2>
+        <div class="atk-grid">
+          <div class="row"><label>白值</label>
+            <div class="field"><input id="whiteAtk" type="text" inputmode="decimal" value="1000"><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+          </div>
+          <div class="row"><label>致知%攻</label>
+            <div class="field"><input id="zhizhiPct" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+          </div>
+          <div class="row"><label>深造%攻</label>
+            <div class="field"><input id="shenzaoPct" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+          </div>
+          <div class="row"><label>考核%攻</label>
+            <div class="field"><input id="kaohePct" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+          </div>
+          <div class="row"><label>武器%词条</label>
+            <div class="field"><input id="weaponPct" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+          </div>
+          <div class="row"><label>场域等级攻</label>
+            <div class="field"><input id="changyuLvlAtk" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+          </div>
+          <div class="row"><label>致知小攻</label>
+            <div class="field"><input id="zhizhiFlat" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+          </div>
+          <div class="row"><label>深造小攻</label>
+            <div class="field"><input id="shenzaoFlat" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+          </div>
+          <div class="row"><label>武器固定词条</label>
+            <div class="field"><input id="weaponFlat" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+          </div>
+          <div class="row"><label>共研</label>
+            <div class="field"><input id="gongyan" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+          </div>
+          <div class="row"><label>场域攻击</label>
+            <div class="field"><input id="changyuAtk" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+          </div>
+        </div>
+        <div class="atk-out">
+          <span>局外面板：<b id="panelAtkOut">0</b></span>
+          <span class="inb">局内攻击：<b id="inBattleAtkOut">0</b></span>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>基础属性</h2>
+        <div class="row"><label>攻击（局内）</label>
+          <div class="field"><input id="atk" type="text" readonly value=""></div>
+        </div>
+        <div class="row"><label>技能倍率</label>
+          <div class="field"><input id="mult" type="text" inputmode="decimal" value="100"><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+        </div>
+        <div class="row"><label>爆伤</label>
+          <div class="field"><input id="crit" type="text" inputmode="decimal" value="150"><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+        </div>
+        <div class="row"><label>易伤</label>
+          <div class="field"><input id="ys" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+        </div>
+        <div class="row"><label>攻击加成</label>
+          <div class="field"><input id="atkUp" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+        </div>
+        <div class="row"><label>伤害加成</label>
+          <div class="field"><input id="dmgUp" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>目标防御</h2>
+        <div class="row"><label>防御</label>
+          <div class="field"><input id="def" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+        </div>
+        <div class="row"><label>目标等级</label>
+          <div class="field"><input id="lvl" type="text" inputmode="decimal" value="100"><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+        </div>
+        <div class="row"><label>防御穿透</label>
+          <div class="field"><input id="pen" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+        </div>
+        <div class="defout">防御系数：<b id="defFactorOut">1.0000</b></div>
+      </section>
+
+      <section class="card wide">
+        <h2>伤害类型</h2>
+        <div id="typeRows" class="typerows"></div>
+
+        <div class="typerow special">
+          <label class="chk"><input type="checkbox" id="cb_liushi">流失伤害</label>
+          <span class="lbl">铜车马</span>
+          <div class="field"><input id="tongche" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+        </div>
+
+        <div class="row" style="margin-top:10px"><label>对宿卫增伤</label>
+          <div class="field"><input id="suwei" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+        </div>
+        <div class="row"><label>避让易伤 <span class="hint">（需勾选连击）</span></label>
+          <div class="field"><input id="biyang" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+        </div>
+        <div class="row"><label>秋操杯 <span class="hint">（需勾选常击）</span></label>
+          <div class="field"><input id="qiucao" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+        </div>
+      </section>
+
+      <section class="card wide result">
+        <h2>最终伤害</h2>
+        <div class="big" id="result">0</div>
+      </section>
+
+    </div>
+  </form>
+
+  <div class="author">by 每吨少吃一口</div>
+</div>
+
+<!-- 新建 / 修改 常用器者模态框 -->
+<div class="modal" id="newModal">
+  <div class="modal-content">
+    <h3 id="modalTitle">新建常用器者</h3>
+    <div class="mrow"><label>名称</label>
+      <div class="field"><input id="newName" type="text" placeholder="例如：莲尊"><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+    </div>
+    <div class="mrow"><label>攻击加成 %</label>
+      <div class="field"><input id="newAtkUp" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+    </div>
+    <div class="mrow"><label>伤害加成 %</label>
+      <div class="field"><input id="newDmgUp" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+    </div>
+    <div class="mrow"><label>防御穿透 %</label>
+      <div class="field"><input id="newPen" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+    </div>
+    <div class="mrow"><label>爆伤 %</label>
+      <div class="field"><input id="newCrit" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+    </div>
+    <div class="mrow"><label>易伤 %</label>
+      <div class="field"><input id="newYs" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+    </div>
+
+    <h4>伤害类型（勾选启用，可填增伤 / 易伤 %）</h4>
+    <div id="newTypeRows" class="typerows" style="margin-bottom:0"></div>
+
+    <div class="modal-btns">
+      <button type="button" class="danger" id="deleteBtn">删除该器者</button>
+      <button type="button" onclick="closeModal()">取消</button>
+      <button type="button" class="primary" onclick="saveNewPreset()">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const TYPE_CFG = [
+  {k:'gousu',  n:'构素'},
+  {k:'wuli',   n:'物理'},
+  {k:'ewai',   n:'额外'},
+  {k:'zhuiji', n:'追击'},
+  {k:'jineng', n:'技能'},
+  {k:'jingjie',n:'警戒'},
+  {k:'huiji',  n:'回击'},
+  {k:'changji',n:'常击'},
+  {k:'lianji', n:'连击'},
+  {k:'dot',    n:'持续DOT'}
+];
+
+const TYPE_SHORT = {
+  gousu:'构', wuli:'物', ewai:'额', zhuiji:'追', jineng:'技',
+  jingjie:'警', huiji:'回', changji:'常', lianji:'连', dot:'dot'
+};
+
+const FLAT_IDS = new Set([
+  'atk','def','lvl',
+  'whiteAtk','changyuLvlAtk','zhizhiFlat','shenzaoFlat','weaponFlat',
+  'gongyan','changyuAtk'
+]);
+
+function sanitizeNumberInput(el){
+  let v = el.value;
+  v = v.replace(/[^\d.\-]/g, '');
+  v = v.replace(/(?!^)-/g, '');
+  const dot = v.indexOf('.');
+  if(dot !== -1){
+    v = v.slice(0, dot+1) + v.slice(dot+1).replace(/\./g, '');
+  }
+  v = v.replace(/^(-?)0+(\d)/, '$1$2');
+  if(el.value !== v) el.value = v;
+}
+
+document.addEventListener('input', function(e){
+  const t = e.target;
+  if(!t || t.tagName !== 'INPUT') return;
+  if(t.getAttribute('inputmode') === 'decimal') sanitizeNumberInput(t);
+  const btn = t.parentElement && t.parentElement.querySelector('.clear');
+  if(btn) btn.classList.toggle('has-value', t.value.trim() !== '');
+}, true);
+
+document.addEventListener('wheel', function(e){
+  const t = e.target;
+  if(t && t.tagName === 'INPUT' && t.getAttribute('inputmode') === 'decimal'){
+    if(document.activeElement === t) t.blur();
+    e.preventDefault();
+  }
+}, {passive: false});
+
+function clearField(btn, e){
+  if(e) e.preventDefault();
+  const input = btn.parentElement.querySelector('input');
+  if(!input) return;
+  input.value = '';
+  input.dispatchEvent(new Event('input', {bubbles:true}));
+}
+
+function refreshClearBtns(root){
+  (root || document).querySelectorAll('.field input').forEach(inp => {
+    const btn = inp.parentElement.querySelector('.clear');
+    if(btn) btn.classList.toggle('has-value', inp.value.trim() !== '');
+  });
+}
+
+const rowsBox = document.getElementById('typeRows');
+TYPE_CFG.forEach(t => {
+  const d = document.createElement('div');
+  d.className = 'typerow';
+  d.innerHTML =
+    `<label class="chk"><input type="checkbox" id="cb_${t.k}">${t.n}</label>
+     <span class="mini">增
+       <span class="field"><input type="text" inputmode="decimal" id="up_${t.k}" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></span>
+     </span>
+     <span class="mini">易
+       <span class="field"><input type="text" inputmode="decimal" id="ys_${t.k}" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></span>
+     </span>`;
+  rowsBox.appendChild(d);
+});
+
+const $ = id => document.getElementById(id);
+function num(id){ const v = parseFloat($(id).value); return isNaN(v) ? 0 : v; }
+function val(id){
+  const v = num(id);
+  if(FLAT_IDS.has(id)) return v;
+  return v / 100;
+}
+function chk(id){ return $(id).checked; }
+function fmt(x){
+  if(!isFinite(x)) return '—';
+  return x.toLocaleString('zh-CN', {maximumFractionDigits:2});
+}
+
+function setFieldVal(id, n){
+  const el = $(id);
+  if(!el) return;
+  n = Number(n);
+  if(!isFinite(n) || n === 0){ el.value = ''; return; }
+  el.value = parseFloat(n.toFixed(6));
+}
+function getFieldVal(id){
+  const el = $(id);
+  if(!el) return 0;
+  const n = parseFloat(el.value);
+  return isFinite(n) ? n : 0;
+}
+
+function calcAtkPanel(){
+  const white        = num('whiteAtk');
+  const zhizhiPct    = num('zhizhiPct') / 100;
+  const shenzaoPct   = num('shenzaoPct') / 100;
+  const kaohePct     = num('kaohePct') / 100;
+  const weaponPct    = num('weaponPct') / 100;
+  const changyuLvl   = num('changyuLvlAtk');
+  const zhizhiFlat   = num('zhizhiFlat');
+  const shenzaoFlat  = num('shenzaoFlat');
+  const weaponFlat   = num('weaponFlat');
+  const gongyan      = num('gongyan');
+  const changyuAtk   = num('changyuAtk');
+
+  const panel = white * (1 + zhizhiPct + shenzaoPct + kaohePct + weaponPct)
+              + changyuLvl + zhizhiFlat + shenzaoFlat + weaponFlat;
+
+  const inBattle = white * 0.1 + gongyan + panel + changyuAtk;
+
+  const atkEl = $('atk');
+  if(atkEl){
+    const v = Math.round(inBattle * 100) / 100;
+    atkEl.value = (isFinite(v) && v !== 0) ? v : '';
+  }
+  $('panelAtkOut').textContent = fmt(panel);
+  $('inBattleAtkOut').textContent = fmt(inBattle);
+
+  return { panel, inBattle };
+}
+
+const PRESETS = {
+  lianzun: {name:'莲尊',   vals: {dmgUp: 90, atkUp: 20, pen: 45, up_huiji: 60}, checks: {huiji: true}},
+  fadian:  {name:'法典',   vals: {pen: 40, dmgUp: 60, up_gousu: 60, ys_gousu: 40}, checks: {gousu: true}},
+  celt:    {name:'凯尔特', vals: {atkUp: 50, dmgUp: 40, pen: 30, up_gousu: 30, up_wuli: 30}, checks: {gousu: true, wuli: true}}
+};
+
+const presetState = {};
+for(const name in PRESETS){
+  presetState[name] = {active: false, checksBefore: {}};
+}
+
+let customCounter = 0;
+let editMode = false;
+let editingName = null;
+
+function buildPresetLabel(name, vals, checks){
+  const parts = [];
+  if(vals.atkUp) parts.push(vals.atkUp + '攻');
+  if(vals.dmgUp) parts.push(vals.dmgUp + '全');
+  if(vals.pen)   parts.push(vals.pen + '穿');
+  if(vals.crit)  parts.push(vals.crit + '爆伤');
+  if(vals.ys)    parts.push(vals.ys + '易伤');
+  TYPE_CFG.forEach(t => {
+    if(!checks || !checks[t.k]) return;
+    const u = vals['up_' + t.k];
+    const y = vals['ys_' + t.k];
+    const s = TYPE_SHORT[t.k] || t.n;
+    if(u) parts.push(u + s + '增');
+    if(y) parts.push(y + s + '易');
+  });
+  return name + '：' + (parts.length ? parts.join(' ') : '无加成');
+}
+
+function deactivatePreset(name){
+  const p = PRESETS[name];
+  const st = presetState[name];
+  if(!p || !st || !st.active) return;
+  if(p.vals){
+    for(const k in p.vals){
+      if($(k)) setFieldVal(k, getFieldVal(k) - p.vals[k]);
+    }
+  }
+  if(p.checks){
+    for(const k in p.checks){
+      const el = $('cb_' + k);
+      if(el) el.checked = !!st.checksBefore[k];
+    }
+  }
+  st.active = false;
+  st.checksBefore = {};
+  const btn = document.querySelector(`.preset[data-name="${name}"]`);
+  if(btn) btn.classList.remove('active');
+}
+
+function activatePreset(name){
+  const p = PRESETS[name];
+  const st = presetState[name];
+  if(!p || !st || st.active) return;
+  if(p.vals){
+    for(const k in p.vals){
+      if($(k)) setFieldVal(k, getFieldVal(k) + p.vals[k]);
+    }
+  }
+  if(p.checks){
+    for(const k in p.checks){
+      const el = $('cb_' + k);
+      if(el){
+        st.checksBefore[k] = el.checked;
+        el.checked = p.checks[k];
+      }
+    }
+  }
+  st.active = true;
+  const btn = document.querySelector(`.preset[data-name="${name}"]`);
+  if(btn) btn.classList.add('active');
+}
+
+function handlePresetClick(name){
+  if(editMode){
+    if(presetState[name] && presetState[name].active){
+      deactivatePreset(name);
+    }
+    openModal(name);
+    return;
+  }
+  if(presetState[name].active){
+    deactivatePreset(name);
+  } else {
+    activatePreset(name);
+  }
+  calc();
+}
+
+function toggleEditMode(){
+  editMode = !editMode;
+  const btn = $('editToggle');
+  btn.classList.toggle('active', editMode);
+  $('newBtn').disabled = editMode;
+
+  const tip = $('presetTip');
+  if(editMode){
+    tip.textContent = '修改模式：点击任意器者按钮进行编辑（可删除）；退出修改模式后才能新建。';
+  } else {
+    tip.textContent = '使用常用器者时注意勾选正确的伤害类型；再次点击可取消该器者加成，注意重名buff的最高层数。';
+  }
+}
+
+function resetAll(){
+  app.reset();
+}
+
+function calc(){
+  const atkRes = calcAtkPanel();
+  const atk = atkRes.inBattle;
+
+  const mult   = val('mult');
+  const crit   = val('crit');
+  const ys     = val('ys');
+  const atkUp  = val('atkUp');
+  const dmgUp  = val('dmgUp');
+  const suwei  = val('suwei');
+
+  const def = val('def');
+  const lvl = val('lvl');
+  const pen = val('pen');
+
+  const denom = def + 400 + 3 * lvl;
+  const defFactor = denom === 0 ? 1 : 1 - (def / denom) * (1 - pen);
+  $('defFactorOut').textContent = defFactor.toFixed(4);
+
+  let total = atk * mult * (1 + ys) * crit * defFactor
+            * (1 + atkUp) * (1 + dmgUp) * (1 + suwei);
+
+  TYPE_CFG.forEach(t => {
+    if(!chk('cb_' + t.k)) return;
+    total *= (1 + val('up_' + t.k)) * (1 + val('ys_' + t.k));
+  });
+
+  if(chk('cb_lianji')) total *= 1 + val('biyang');
+  if(chk('cb_changji')) total *= 1 + val('qiucao');
+  if(chk('cb_liushi')) total *= 1 + val('tongche');
+
+  $('result').textContent = fmt(total);
+  refreshClearBtns();
+}
+
+function deletePreset(){
+  if(!editingName) return;
+  const nameToDelete = editingName;
+  if(presetState[nameToDelete] && presetState[nameToDelete].active){
+    deactivatePreset(nameToDelete);
+  }
+  const btn = document.querySelector(`.preset[data-name="${nameToDelete}"]`);
+  if(btn) btn.remove();
+  delete PRESETS[nameToDelete];
+  delete presetState[nameToDelete];
+  closeModal();
+  calc();
+}
+
+function openModal(editName){
+  if(!editName && editMode) return;
+
+  editingName = editName || null;
+
+  const box = $('newTypeRows');
+  box.innerHTML = '';
+  TYPE_CFG.forEach(t => {
+    const d = document.createElement('div');
+    d.className = 'typerow';
+    d.innerHTML =
+      `<label class="chk"><input type="checkbox" id="ncb_${t.k}">${t.n}</label>
+       <span class="mini">增
+         <span class="field"><input type="text" inputmode="decimal" id="nup_${t.k}" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></span>
+       </span>
+       <span class="mini">易
+         <span class="field"><input type="text" inputmode="decimal" id="nys_${t.k}" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></span>
+       </span>`;
+    box.appendChild(d);
+
+    const upEl = $('nup_' + t.k);
+    const ysEl = $('nys_' + t.k);
+    const cbEl = $('ncb_' + t.k);
+    const autoCheck = () => {
+      const u = parseFloat(upEl.value);
+      const y = parseFloat(ysEl.value);
+      if((!isNaN(u) && u !== 0) || (!isNaN(y) && y !== 0)){
+        cbEl.checked = true;
+      }
+    };
+    upEl.addEventListener('input', autoCheck);
+    ysEl.addEventListener('input', autoCheck);
+  });
+
+  if(editingName){
+    const p = PRESETS[editingName];
+    $('modalTitle').textContent = '修改常用器者';
+    $('newName').value = p.name || '';
+    $('newAtkUp').value = p.vals.atkUp || '';
+    $('newDmgUp').value = p.vals.dmgUp || '';
+    $('newPen').value   = p.vals.pen   || '';
+    $('newCrit').value  = p.vals.crit  || '';
+    $('newYs').value    = p.vals.ys    || '';
+    TYPE_CFG.forEach(t => {
+      const checked = !!(p.checks && p.checks[t.k]);
+      $('ncb_' + t.k).checked = checked;
+      $('nup_' + t.k).value = checked ? (p.vals['up_' + t.k] || '') : '';
+      $('nys_' + t.k).value = checked ? (p.vals['ys_' + t.k] || '') : '';
+    });
+    $('deleteBtn').style.display = 'inline-block';
+    $('deleteBtn').onclick = deletePreset;
+  } else {
+    $('modalTitle').textContent = '新建常用器者';
+    $('newName').value = '';
+    $('newAtkUp').value = '';
+    $('newDmgUp').value = '';
+    $('newPen').value = '';
+    $('newCrit').value = '';
+    $('newYs').value = '';
+    TYPE_CFG.forEach(t => {
+      $('ncb_' + t.k).checked = false;
+      $('nup_' + t.k).value = '';
+      $('nys_' + t.k).value = '';
+    });
+    $('deleteBtn').style.display = 'none';
+  }
+
+  refreshClearBtns($('newModal'));
+  $('newModal').classList.add('show');
+}
+
+function closeModal(){
+  $('newModal').classList.remove('show');
+  editingName = null;
+}
+
+function saveNewPreset(){
+  const name = $('newName').value.trim();
+  if(!name){ alert('请输入名称'); return; }
+
+  const vals = {};
+  const checks = {};
+
+  const atkUp = parseFloat($('newAtkUp').value) || 0;
+  const dmgUp = parseFloat($('newDmgUp').value) || 0;
+  const pen   = parseFloat($('newPen').value)   || 0;
+  const crit  = parseFloat($('newCrit').value)  || 0;
+  const ysG   = parseFloat($('newYs').value)    || 0;
+  if(atkUp) vals.atkUp = atkUp;
+  if(dmgUp) vals.dmgUp = dmgUp;
+  if(pen)   vals.pen   = pen;
+  if(crit)  vals.crit  = crit;
+  if(ysG)   vals.ys    = ysG;
+
+  TYPE_CFG.forEach(t => {
+    if($('ncb_' + t.k).checked){
+      checks[t.k] = true;
+      const u = parseFloat($('nup_' + t.k).value) || 0;
+      const y = parseFloat($('nys_' + t.k).value) || 0;
+      if(u) vals['up_' + t.k] = u;
+      if(y) vals['ys_' + t.k] = y;
+    }
+  });
+
+  if(editingName){
+    PRESETS[editingName].vals = vals;
+    PRESETS[editingName].checks = checks;
+    PRESETS[editingName].name = name;
+    const btn = document.querySelector(`.preset[data-name="${editingName}"]`);
+    if(btn) btn.textContent = buildPresetLabel(name, vals, checks);
+  } else {
+    const key = 'custom_' + (++customCounter);
+    PRESETS[key] = {vals, checks, name};
+    presetState[key] = {active: false, checksBefore: {}};
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'preset';
+    btn.dataset.name = key;
+    btn.textContent = buildPresetLabel(name, vals, checks);
+    btn.onclick = () => handlePresetClick(key);
+    const bar = $('presetBar');
+    bar.insertBefore(btn, bar.querySelector('.new'));
+  }
+
+  closeModal();
+  calc();
+}
+
+$('newModal').addEventListener('click', e => {
+  if(e.target.id === 'newModal') closeModal();
+});
+
+const app = $('app');
+app.addEventListener('input', calc);
+app.addEventListener('change', calc);
+
+const KEEP_IDS = [
+  'def','lvl',
+  'whiteAtk','zhizhiPct','shenzaoPct','kaohePct','weaponPct',
+  'changyuLvlAtk','zhizhiFlat','shenzaoFlat','weaponFlat',
+  'gongyan','changyuAtk'
+];
+
+app.addEventListener('reset', () => {
+  const keep = {};
+  KEEP_IDS.forEach(id => { const el = $(id); if(el) keep[id] = el.value; });
+  setTimeout(() => {
+    KEEP_IDS.forEach(id => { const el = $(id); if(el) el.value = keep[id]; });
+
+    for(const name in presetState){
+      presetState[name].active = false;
+      presetState[name].checksBefore = {};
+      const btn = document.querySelector(`.preset[data-name="${name}"]`);
+      if(btn) btn.classList.remove('active');
+    }
+    calc();
+  }, 0);
+});
+
+refreshClearBtns();
+calc();
+</script>
+</body>
+</html><!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>物华弥新 · 伤害计算器</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#0f1319;color:#e6ebf2;padding:18px;
+       font:14px/1.5 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  .wrap{max-width:1100px;margin:0 auto}
+  h1{font-size:20px;margin:0 0 8px}
+  .note{color:#8b97a8;font-size:12px;margin:0 0 14px}
+  .presets{display:flex;flex-wrap:wrap;align-items:center;gap:8px;
+           background:#171c24;border:1px solid #242c38;border-radius:12px;padding:10px 14px;margin-bottom:14px}
+  .presets span.lbl{color:#8b97a8;font-size:12px}
+  .preset{background:#1d2a3a;border:1px solid #2f4055;color:#cfe2ff;border-radius:8px;
+          padding:6px 12px;font-size:12px;cursor:pointer;transition:.15s}
+  .preset:hover{background:#263a50;border-color:#4da3ff}
+  .preset.active{background:#2c5a8f;border-color:#4da3ff;color:#fff;
+                 box-shadow:0 0 0 1px #4da3ff inset}
+  .preset.new{background:#1a3326;border-color:#2e5a3f;color:#a7f0c2}
+  .preset.new:hover{background:#234a33;border-color:#4dd18a}
+  .preset.edit{background:#2e2042;border-color:#4a3366;color:#d4b8ff}
+  .preset.edit:hover{background:#3d2a58;border-color:#7a52b5}
+  .preset.edit.active{background:#553a80;border-color:#a47ce0;color:#fff;
+                      box-shadow:0 0 0 1px #a47ce0 inset}
+  .preset.reset{background:#3a2222;border-color:#5a2f2f;color:#ffb3b3}
+  .preset.reset:hover{background:#4a2a2a;border-color:#7a3a3a}
+  .preset:disabled{opacity:.4;cursor:not-allowed;pointer-events:none}
+  .presets .tip2{color:#8b97a8;font-size:12px;margin-top:8px;flex-basis:100%}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+  .card{background:#171c24;border:1px solid #242c38;border-radius:12px;padding:14px}
+  .card h2{font-size:14px;margin:0 0 12px;color:#9dc4ff;font-weight:600}
+  .wide{grid-column:1/-1}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+  .row:last-child{margin-bottom:0}
+  .row label{color:#c3cbd8;font-size:13px}
+  .row label .hint{color:#7d8798;font-size:11px;font-weight:400}
+
+  .atk-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+    gap:6px 18px;
+    margin-bottom:12px;
+  }
+  .atk-grid .row{margin-bottom:0}
+  .atk-grid .field{width:130px}
+  .atk-out{
+    display:flex;flex-wrap:wrap;gap:8px 28px;
+    padding-top:10px;border-top:1px dashed #232b36;
+    font-size:13px;color:#c3cbd8;
+  }
+  .atk-out b{
+    font-variant-numeric:tabular-nums;
+    font-size:15px;
+    color:#ffd166;
+    margin-left:4px;
+  }
+  .atk-out .inb b{color:#5be08a}
+
+  .typerows{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px;margin-bottom:12px}
+  .typerow{display:flex;align-items:center;gap:8px;background:#0e1218;border:1px solid #242c38;
+           border-radius:8px;padding:7px 9px}
+  .typerow .chk{flex:1;display:flex;align-items:center;gap:7px;font-size:13px;cursor:pointer;color:#c3cbd8}
+  .typerow .mini{display:flex;align-items:center;gap:4px;font-size:11px;color:#8b97a8;flex-shrink:0}
+  .typerow.special{background:#121820;border-color:#2f3a4a}
+  .typerow.special > span.lbl{font-size:12px;color:#8b97a8;flex:1}
+  input[type=checkbox]{accent-color:#4da3ff;width:15px;height:15px;cursor:pointer}
+  .defout{margin-top:10px;font-size:12px;color:#8b97a8}
+  .defout b{color:#ffd166;font-variant-numeric:tabular-nums}
+  .result{background:linear-gradient(180deg,#17212b,#141a22)}
+  .big{font-size:38px;font-weight:700;color:#5be08a;font-variant-numeric:tabular-nums;
+       margin-bottom:0;word-break:break-all;line-height:1.2}
+  .author{color:#5c6675;font-size:11px;text-align:center;margin-top:18px;padding-bottom:4px}
+
+  .field{display:flex;align-items:center;gap:5px}
+  .field > input{
+    flex:1;min-width:0;
+    background:#0e1218;border:1px solid #2a3340;border-radius:8px;
+    color:#e6ebf2;padding:6px 8px;font-size:13px;text-align:right;outline:none;
+    font-variant-numeric:tabular-nums;
+    font-family:inherit;
+    transition:border-color .15s;
+  }
+  .field > input:focus{border-color:#4da3ff}
+  .field > input[type=text]{text-align:left}
+  .field > input[readonly]{
+    color:#9dd47a;
+    background:#111a11;
+    border-color:#2a3a2a;
+    cursor:default;
+  }
+  .clear{
+    position:relative;
+    width:18px;height:18px;flex:0 0 18px;
+    border-radius:50%;
+    background:rgba(255,90,90,.12);
+    border:1px solid rgba(255,90,90,.25);
+    color:#ff8888;
+    font-size:0;line-height:0;
+    cursor:pointer;padding:0;
+    transition:opacity .15s, background .15s, transform .1s, color .15s, border-color .15s;
+    opacity:.22;
+    user-select:none;
+  }
+  .clear::before,
+  .clear::after{
+    content:'';
+    position:absolute;
+    top:50%;left:50%;
+    width:8px;height:1.5px;
+    background:currentColor;
+    border-radius:1px;
+    pointer-events:none;
+  }
+  .clear::before{transform:translate(-50%,-50%) rotate(45deg)}
+  .clear::after {transform:translate(-50%,-50%) rotate(-45deg)}
+  .field:hover .clear,
+  .clear.has-value{opacity:1}
+  .clear:hover{background:rgba(255,90,90,.4);color:#fff;border-color:#ff7070;transform:scale(1.08)}
+  .clear:active{transform:scale(.92)}
+
+  .row .field{width:154px}
+  .mrow .field{width:180px}
+  .typerow .mini .field{width:66px}
+  .typerow .mini .field > input{
+    padding:4px 6px;font-size:12px;border-radius:6px;
+  }
+  .typerow .mini .clear{width:14px;height:14px;flex-basis:14px}
+  .typerow .mini .clear::before,
+  .typerow .mini .clear::after{width:6px;height:1.2px}
+  .typerow.special .field{width:92px}
+  .typerow.special .field > input{
+    padding:4px 6px;font-size:12px;border-radius:6px;background:#171c24;
+  }
+
+  .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:100;
+         align-items:center;justify-content:center;padding:20px}
+  .modal.show{display:flex}
+  .modal-content{background:#171c24;border:1px solid #2a3340;border-radius:12px;
+                 padding:20px;max-width:600px;width:100%;max-height:88vh;overflow-y:auto}
+  .modal-content h3{margin:0 0 14px;font-size:16px;color:#9dc4ff}
+  .modal-content h4{margin:16px 0 8px;font-size:13px;color:#9dc4ff;font-weight:600}
+  .mrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+  .mrow label{color:#c3cbd8;font-size:13px}
+  .modal-btns{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+  .modal-btns .primary{background:#2c5a8f;border-color:#4da3ff;color:#fff}
+  .modal-btns .primary:hover{background:#3570b0}
+  .modal-btns button{background:#22303f;border:1px solid #2f4055;color:#cfe2ff;border-radius:8px;
+                     padding:8px 16px;font-size:13px;cursor:pointer;font-family:inherit}
+  .modal-btns .danger{background:#3a2222;border-color:#5a2f2f;color:#ffb3b3;margin-right:auto}
+  .modal-btns .danger:hover{background:#4a2a2a;border-color:#7a3a3a}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>物华弥新 伤害计算器</h1>
+  <p class="note">除攻击、防御、目标等级外，所有输入值在计算前自动除以 100。</p>
+
+  <div class="presets" id="presetBar">
+    <span class="lbl">常用器者：</span>
+    <button type="button" class="preset" data-name="lianzun" onclick="handlePresetClick('lianzun')">莲尊：90全 20攻 45穿 60回增</button>
+    <button type="button" class="preset" data-name="fadian" onclick="handlePresetClick('fadian')">法典：40穿 60全 60构增 40构易</button>
+    <button type="button" class="preset" data-name="celt" onclick="handlePresetClick('celt')">凯尔特：50攻 40全 30穿 30构增 30物增</button>
+    <button type="button" class="preset new" id="newBtn" onclick="openModal()">+ 新建</button>
+    <button type="button" class="preset edit" id="editToggle" onclick="toggleEditMode()">修改</button>
+    <button type="button" class="preset reset" onclick="resetAll()">重置全部</button>
+    <span class="tip2" id="presetTip">使用常用器者时注意勾选正确的伤害类型；再次点击可取消该器者加成，注意重名buff的最高层数。</span>
+  </div>
+
+  <form id="app" onsubmit="return false">
+    <div class="grid">
+
+      <section class="card wide">
+        <h2>攻击面板</h2>
+        <div class="atk-grid">
+          <div class="row"><label>白值</label>
+            <div class="field"><input id="whiteAtk" type="text" inputmode="decimal" value="1000"><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+          </div>
+          <div class="row"><label>致知%攻</label>
+            <div class="field"><input id="zhizhiPct" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+          </div>
+          <div class="row"><label>深造%攻</label>
+            <div class="field"><input id="shenzaoPct" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+          </div>
+          <div class="row"><label>考核%攻</label>
+            <div class="field"><input id="kaohePct" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+          </div>
+          <div class="row"><label>武器%词条</label>
+            <div class="field"><input id="weaponPct" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+          </div>
+          <div class="row"><label>场域等级攻</label>
+            <div class="field"><input id="changyuLvlAtk" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+          </div>
+          <div class="row"><label>致知小攻</label>
+            <div class="field"><input id="zhizhiFlat" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+          </div>
+          <div class="row"><label>深造小攻</label>
+            <div class="field"><input id="shenzaoFlat" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+          </div>
+          <div class="row"><label>武器固定词条</label>
+            <div class="field"><input id="weaponFlat" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+          </div>
+          <div class="row"><label>共研</label>
+            <div class="field"><input id="gongyan" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+          </div>
+          <div class="row"><label>场域攻击</label>
+            <div class="field"><input id="changyuAtk" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+          </div>
+        </div>
+        <div class="atk-out">
+          <span>局外面板：<b id="panelAtkOut">0</b></span>
+          <span class="inb">局内攻击：<b id="inBattleAtkOut">0</b></span>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>基础属性</h2>
+        <div class="row"><label>攻击（局内）</label>
+          <div class="field"><input id="atk" type="text" readonly value=""></div>
+        </div>
+        <div class="row"><label>技能倍率</label>
+          <div class="field"><input id="mult" type="text" inputmode="decimal" value="100"><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+        </div>
+        <div class="row"><label>爆伤</label>
+          <div class="field"><input id="crit" type="text" inputmode="decimal" value="150"><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+        </div>
+        <div class="row"><label>易伤</label>
+          <div class="field"><input id="ys" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+        </div>
+        <div class="row"><label>攻击加成</label>
+          <div class="field"><input id="atkUp" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+        </div>
+        <div class="row"><label>伤害加成</label>
+          <div class="field"><input id="dmgUp" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>目标防御</h2>
+        <div class="row"><label>防御</label>
+          <div class="field"><input id="def" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+        </div>
+        <div class="row"><label>目标等级</label>
+          <div class="field"><input id="lvl" type="text" inputmode="decimal" value="100"><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+        </div>
+        <div class="row"><label>防御穿透</label>
+          <div class="field"><input id="pen" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+        </div>
+        <div class="defout">防御系数：<b id="defFactorOut">1.0000</b></div>
+      </section>
+
+      <section class="card wide">
+        <h2>伤害类型</h2>
+        <div id="typeRows" class="typerows"></div>
+
+        <div class="typerow special">
+          <label class="chk"><input type="checkbox" id="cb_liushi">流失伤害</label>
+          <span class="lbl">铜车马</span>
+          <div class="field"><input id="tongche" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+        </div>
+
+        <div class="row" style="margin-top:10px"><label>对宿卫增伤</label>
+          <div class="field"><input id="suwei" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+        </div>
+        <div class="row"><label>避让易伤 <span class="hint">（需勾选连击）</span></label>
+          <div class="field"><input id="biyang" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+        </div>
+        <div class="row"><label>秋操杯 <span class="hint">（需勾选常击）</span></label>
+          <div class="field"><input id="qiucao" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+        </div>
+      </section>
+
+      <section class="card wide result">
+        <h2>最终伤害</h2>
+        <div class="big" id="result">0</div>
+      </section>
+
+    </div>
+  </form>
+
+  <div class="author">by 每吨少吃一口</div>
+</div>
+
+<!-- 新建 / 修改 常用器者模态框 -->
+<div class="modal" id="newModal">
+  <div class="modal-content">
+    <h3 id="modalTitle">新建常用器者</h3>
+    <div class="mrow"><label>名称</label>
+      <div class="field"><input id="newName" type="text" placeholder="例如：莲尊"><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+    </div>
+    <div class="mrow"><label>攻击加成 %</label>
+      <div class="field"><input id="newAtkUp" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+    </div>
+    <div class="mrow"><label>伤害加成 %</label>
+      <div class="field"><input id="newDmgUp" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+    </div>
+    <div class="mrow"><label>防御穿透 %</label>
+      <div class="field"><input id="newPen" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+    </div>
+    <div class="mrow"><label>爆伤 %</label>
+      <div class="field"><input id="newCrit" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+    </div>
+    <div class="mrow"><label>易伤 %</label>
+      <div class="field"><input id="newYs" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+    </div>
+
+    <h4>伤害类型（勾选启用，可填增伤 / 易伤 %）</h4>
+    <div id="newTypeRows" class="typerows" style="margin-bottom:0"></div>
+
+    <div class="modal-btns">
+      <button type="button" class="danger" id="deleteBtn">删除该器者</button>
+      <button type="button" onclick="closeModal()">取消</button>
+      <button type="button" class="primary" onclick="saveNewPreset()">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const TYPE_CFG = [
+  {k:'gousu',  n:'构素'},
+  {k:'wuli',   n:'物理'},
+  {k:'ewai',   n:'额外'},
+  {k:'zhuiji', n:'追击'},
+  {k:'jineng', n:'技能'},
+  {k:'jingjie',n:'警戒'},
+  {k:'huiji',  n:'回击'},
+  {k:'changji',n:'常击'},
+  {k:'lianji', n:'连击'},
+  {k:'dot',    n:'持续DOT'}
+];
+
+const TYPE_SHORT = {
+  gousu:'构', wuli:'物', ewai:'额', zhuiji:'追', jineng:'技',
+  jingjie:'警', huiji:'回', changji:'常', lianji:'连', dot:'dot'
+};
+
+const FLAT_IDS = new Set([
+  'atk','def','lvl',
+  'whiteAtk','changyuLvlAtk','zhizhiFlat','shenzaoFlat','weaponFlat',
+  'gongyan','changyuAtk'
+]);
+
+function sanitizeNumberInput(el){
+  let v = el.value;
+  v = v.replace(/[^\d.\-]/g, '');
+  v = v.replace(/(?!^)-/g, '');
+  const dot = v.indexOf('.');
+  if(dot !== -1){
+    v = v.slice(0, dot+1) + v.slice(dot+1).replace(/\./g, '');
+  }
+  v = v.replace(/^(-?)0+(\d)/, '$1$2');
+  if(el.value !== v) el.value = v;
+}
+
+document.addEventListener('input', function(e){
+  const t = e.target;
+  if(!t || t.tagName !== 'INPUT') return;
+  if(t.getAttribute('inputmode') === 'decimal') sanitizeNumberInput(t);
+  const btn = t.parentElement && t.parentElement.querySelector('.clear');
+  if(btn) btn.classList.toggle('has-value', t.value.trim() !== '');
+}, true);
+
+document.addEventListener('wheel', function(e){
+  const t = e.target;
+  if(t && t.tagName === 'INPUT' && t.getAttribute('inputmode') === 'decimal'){
+    if(document.activeElement === t) t.blur();
+    e.preventDefault();
+  }
+}, {passive: false});
+
+function clearField(btn, e){
+  if(e) e.preventDefault();
+  const input = btn.parentElement.querySelector('input');
+  if(!input) return;
+  input.value = '';
+  input.dispatchEvent(new Event('input', {bubbles:true}));
+}
+
+function refreshClearBtns(root){
+  (root || document).querySelectorAll('.field input').forEach(inp => {
+    const btn = inp.parentElement.querySelector('.clear');
+    if(btn) btn.classList.toggle('has-value', inp.value.trim() !== '');
+  });
+}
+
+const rowsBox = document.getElementById('typeRows');
+TYPE_CFG.forEach(t => {
+  const d = document.createElement('div');
+  d.className = 'typerow';
+  d.innerHTML =
+    `<label class="chk"><input type="checkbox" id="cb_${t.k}">${t.n}</label>
+     <span class="mini">增
+       <span class="field"><input type="text" inputmode="decimal" id="up_${t.k}" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></span>
+     </span>
+     <span class="mini">易
+       <span class="field"><input type="text" inputmode="decimal" id="ys_${t.k}" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></span>
+     </span>`;
+  rowsBox.appendChild(d);
+});
+
+const $ = id => document.getElementById(id);
+function num(id){ const v = parseFloat($(id).value); return isNaN(v) ? 0 : v; }
+function val(id){
+  const v = num(id);
+  if(FLAT_IDS.has(id)) return v;
+  return v / 100;
+}
+function chk(id){ return $(id).checked; }
+function fmt(x){
+  if(!isFinite(x)) return '—';
+  return x.toLocaleString('zh-CN', {maximumFractionDigits:2});
+}
+
+function setFieldVal(id, n){
+  const el = $(id);
+  if(!el) return;
+  n = Number(n);
+  if(!isFinite(n) || n === 0){ el.value = ''; return; }
+  el.value = parseFloat(n.toFixed(6));
+}
+function getFieldVal(id){
+  const el = $(id);
+  if(!el) return 0;
+  const n = parseFloat(el.value);
+  return isFinite(n) ? n : 0;
+}
+
+function calcAtkPanel(){
+  const white        = num('whiteAtk');
+  const zhizhiPct    = num('zhizhiPct') / 100;
+  const shenzaoPct   = num('shenzaoPct') / 100;
+  const kaohePct     = num('kaohePct') / 100;
+  const weaponPct    = num('weaponPct') / 100;
+  const changyuLvl   = num('changyuLvlAtk');
+  const zhizhiFlat   = num('zhizhiFlat');
+  const shenzaoFlat  = num('shenzaoFlat');
+  const weaponFlat   = num('weaponFlat');
+  const gongyan      = num('gongyan');
+  const changyuAtk   = num('changyuAtk');
+
+  const panel = white * (1 + zhizhiPct + shenzaoPct + kaohePct + weaponPct)
+              + changyuLvl + zhizhiFlat + shenzaoFlat + weaponFlat;
+
+  const inBattle = white * 0.1 + gongyan + panel + changyuAtk;
+
+  const atkEl = $('atk');
+  if(atkEl){
+    const v = Math.round(inBattle * 100) / 100;
+    atkEl.value = (isFinite(v) && v !== 0) ? v : '';
+  }
+  $('panelAtkOut').textContent = fmt(panel);
+  $('inBattleAtkOut').textContent = fmt(inBattle);
+
+  return { panel, inBattle };
+}
+
+const PRESETS = {
+  lianzun: {name:'莲尊',   vals: {dmgUp: 90, atkUp: 20, pen: 45, up_huiji: 60}, checks: {huiji: true}},
+  fadian:  {name:'法典',   vals: {pen: 40, dmgUp: 60, up_gousu: 60, ys_gousu: 40}, checks: {gousu: true}},
+  celt:    {name:'凯尔特', vals: {atkUp: 50, dmgUp: 40, pen: 30, up_gousu: 30, up_wuli: 30}, checks: {gousu: true, wuli: true}}
+};
+
+const presetState = {};
+for(const name in PRESETS){
+  presetState[name] = {active: false, checksBefore: {}};
+}
+
+let customCounter = 0;
+let editMode = false;
+let editingName = null;
+
+function buildPresetLabel(name, vals, checks){
+  const parts = [];
+  if(vals.atkUp) parts.push(vals.atkUp + '攻');
+  if(vals.dmgUp) parts.push(vals.dmgUp + '全');
+  if(vals.pen)   parts.push(vals.pen + '穿');
+  if(vals.crit)  parts.push(vals.crit + '爆伤');
+  if(vals.ys)    parts.push(vals.ys + '易伤');
+  TYPE_CFG.forEach(t => {
+    if(!checks || !checks[t.k]) return;
+    const u = vals['up_' + t.k];
+    const y = vals['ys_' + t.k];
+    const s = TYPE_SHORT[t.k] || t.n;
+    if(u) parts.push(u + s + '增');
+    if(y) parts.push(y + s + '易');
+  });
+  return name + '：' + (parts.length ? parts.join(' ') : '无加成');
+}
+
+function deactivatePreset(name){
+  const p = PRESETS[name];
+  const st = presetState[name];
+  if(!p || !st || !st.active) return;
+  if(p.vals){
+    for(const k in p.vals){
+      if($(k)) setFieldVal(k, getFieldVal(k) - p.vals[k]);
+    }
+  }
+  if(p.checks){
+    for(const k in p.checks){
+      const el = $('cb_' + k);
+      if(el) el.checked = !!st.checksBefore[k];
+    }
+  }
+  st.active = false;
+  st.checksBefore = {};
+  const btn = document.querySelector(`.preset[data-name="${name}"]`);
+  if(btn) btn.classList.remove('active');
+}
+
+function activatePreset(name){
+  const p = PRESETS[name];
+  const st = presetState[name];
+  if(!p || !st || st.active) return;
+  if(p.vals){
+    for(const k in p.vals){
+      if($(k)) setFieldVal(k, getFieldVal(k) + p.vals[k]);
+    }
+  }
+  if(p.checks){
+    for(const k in p.checks){
+      const el = $('cb_' + k);
+      if(el){
+        st.checksBefore[k] = el.checked;
+        el.checked = p.checks[k];
+      }
+    }
+  }
+  st.active = true;
+  const btn = document.querySelector(`.preset[data-name="${name}"]`);
+  if(btn) btn.classList.add('active');
+}
+
+function handlePresetClick(name){
+  if(editMode){
+    if(presetState[name] && presetState[name].active){
+      deactivatePreset(name);
+    }
+    openModal(name);
+    return;
+  }
+  if(presetState[name].active){
+    deactivatePreset(name);
+  } else {
+    activatePreset(name);
+  }
+  calc();
+}
+
+function toggleEditMode(){
+  editMode = !editMode;
+  const btn = $('editToggle');
+  btn.classList.toggle('active', editMode);
+  $('newBtn').disabled = editMode;
+
+  const tip = $('presetTip');
+  if(editMode){
+    tip.textContent = '修改模式：点击任意器者按钮进行编辑（可删除）；退出修改模式后才能新建。';
+  } else {
+    tip.textContent = '使用常用器者时注意勾选正确的伤害类型；再次点击可取消该器者加成，注意重名buff的最高层数。';
+  }
+}
+
+function resetAll(){
+  app.reset();
+}
+
+function calc(){
+  const atkRes = calcAtkPanel();
+  const atk = atkRes.inBattle;
+
+  const mult   = val('mult');
+  const crit   = val('crit');
+  const ys     = val('ys');
+  const atkUp  = val('atkUp');
+  const dmgUp  = val('dmgUp');
+  const suwei  = val('suwei');
+
+  const def = val('def');
+  const lvl = val('lvl');
+  const pen = val('pen');
+
+  const denom = def + 400 + 3 * lvl;
+  const defFactor = denom === 0 ? 1 : 1 - (def / denom) * (1 - pen);
+  $('defFactorOut').textContent = defFactor.toFixed(4);
+
+  let total = atk * mult * (1 + ys) * crit * defFactor
+            * (1 + atkUp) * (1 + dmgUp) * (1 + suwei);
+
+  TYPE_CFG.forEach(t => {
+    if(!chk('cb_' + t.k)) return;
+    total *= (1 + val('up_' + t.k)) * (1 + val('ys_' + t.k));
+  });
+
+  if(chk('cb_lianji')) total *= 1 + val('biyang');
+  if(chk('cb_changji')) total *= 1 + val('qiucao');
+  if(chk('cb_liushi')) total *= 1 + val('tongche');
+
+  $('result').textContent = fmt(total);
+  refreshClearBtns();
+}
+
+function deletePreset(){
+  if(!editingName) return;
+  const nameToDelete = editingName;
+  if(presetState[nameToDelete] && presetState[nameToDelete].active){
+    deactivatePreset(nameToDelete);
+  }
+  const btn = document.querySelector(`.preset[data-name="${nameToDelete}"]`);
+  if(btn) btn.remove();
+  delete PRESETS[nameToDelete];
+  delete presetState[nameToDelete];
+  closeModal();
+  calc();
+}
+
+function openModal(editName){
+  if(!editName && editMode) return;
+
+  editingName = editName || null;
+
+  const box = $('newTypeRows');
+  box.innerHTML = '';
+  TYPE_CFG.forEach(t => {
+    const d = document.createElement('div');
+    d.className = 'typerow';
+    d.innerHTML =
+      `<label class="chk"><input type="checkbox" id="ncb_${t.k}">${t.n}</label>
+       <span class="mini">增
+         <span class="field"><input type="text" inputmode="decimal" id="nup_${t.k}" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></span>
+       </span>
+       <span class="mini">易
+         <span class="field"><input type="text" inputmode="decimal" id="nys_${t.k}" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></span>
+       </span>`;
+    box.appendChild(d);
+
+    const upEl = $('nup_' + t.k);
+    const ysEl = $('nys_' + t.k);
+    const cbEl = $('ncb_' + t.k);
+    const autoCheck = () => {
+      const u = parseFloat(upEl.value);
+      const y = parseFloat(ysEl.value);
+      if((!isNaN(u) && u !== 0) || (!isNaN(y) && y !== 0)){
+        cbEl.checked = true;
+      }
+    };
+    upEl.addEventListener('input', autoCheck);
+    ysEl.addEventListener('input', autoCheck);
+  });
+
+  if(editingName){
+    const p = PRESETS[editingName];
+    $('modalTitle').textContent = '修改常用器者';
+    $('newName').value = p.name || '';
+    $('newAtkUp').value = p.vals.atkUp || '';
+    $('newDmgUp').value = p.vals.dmgUp || '';
+    $('newPen').value   = p.vals.pen   || '';
+    $('newCrit').value  = p.vals.crit  || '';
+    $('newYs').value    = p.vals.ys    || '';
+    TYPE_CFG.forEach(t => {
+      const checked = !!(p.checks && p.checks[t.k]);
+      $('ncb_' + t.k).checked = checked;
+      $('nup_' + t.k).value = checked ? (p.vals['up_' + t.k] || '') : '';
+      $('nys_' + t.k).value = checked ? (p.vals['ys_' + t.k] || '') : '';
+    });
+    $('deleteBtn').style.display = 'inline-block';
+    $('deleteBtn').onclick = deletePreset;
+  } else {
+    $('modalTitle').textContent = '新建常用器者';
+    $('newName').value = '';
+    $('newAtkUp').value = '';
+    $('newDmgUp').value = '';
+    $('newPen').value = '';
+    $('newCrit').value = '';
+    $('newYs').value = '';
+    TYPE_CFG.forEach(t => {
+      $('ncb_' + t.k).checked = false;
+      $('nup_' + t.k).value = '';
+      $('nys_' + t.k).value = '';
+    });
+    $('deleteBtn').style.display = 'none';
+  }
+
+  refreshClearBtns($('newModal'));
+  $('newModal').classList.add('show');
+}
+
+function closeModal(){
+  $('newModal').classList.remove('show');
+  editingName = null;
+}
+
+function saveNewPreset(){
+  const name = $('newName').value.trim();
+  if(!name){ alert('请输入名称'); return; }
+
+  const vals = {};
+  const checks = {};
+
+  const atkUp = parseFloat($('newAtkUp').value) || 0;
+  const dmgUp = parseFloat($('newDmgUp').value) || 0;
+  const pen   = parseFloat($('newPen').value)   || 0;
+  const crit  = parseFloat($('newCrit').value)  || 0;
+  const ysG   = parseFloat($('newYs').value)    || 0;
+  if(atkUp) vals.atkUp = atkUp;
+  if(dmgUp) vals.dmgUp = dmgUp;
+  if(pen)   vals.pen   = pen;
+  if(crit)  vals.crit  = crit;
+  if(ysG)   vals.ys    = ysG;
+
+  TYPE_CFG.forEach(t => {
+    if($('ncb_' + t.k).checked){
+      checks[t.k] = true;
+      const u = parseFloat($('nup_' + t.k).value) || 0;
+      const y = parseFloat($('nys_' + t.k).value) || 0;
+      if(u) vals['up_' + t.k] = u;
+      if(y) vals['ys_' + t.k] = y;
+    }
+  });
+
+  if(editingName){
+    PRESETS[editingName].vals = vals;
+    PRESETS[editingName].checks = checks;
+    PRESETS[editingName].name = name;
+    const btn = document.querySelector(`.preset[data-name="${editingName}"]`);
+    if(btn) btn.textContent = buildPresetLabel(name, vals, checks);
+  } else {
+    const key = 'custom_' + (++customCounter);
+    PRESETS[key] = {vals, checks, name};
+    presetState[key] = {active: false, checksBefore: {}};
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'preset';
+    btn.dataset.name = key;
+    btn.textContent = buildPresetLabel(name, vals, checks);
+    btn.onclick = () => handlePresetClick(key);
+    const bar = $('presetBar');
+    bar.insertBefore(btn, bar.querySelector('.new'));
+  }
+
+  closeModal();
+  calc();
+}
+
+$('newModal').addEventListener('click', e => {
+  if(e.target.id === 'newModal') closeModal();
+});
+
+const app = $('app');
+app.addEventListener('input', calc);
+app.addEventListener('change', calc);
+
+const KEEP_IDS = [
+  'def','lvl',
+  'whiteAtk','zhizhiPct','shenzaoPct','kaohePct','weaponPct',
+  'changyuLvlAtk','zhizhiFlat','shenzaoFlat','weaponFlat',
+  'gongyan','changyuAtk'
+];
+
+app.addEventListener('reset', () => {
+  const keep = {};
+  KEEP_IDS.forEach(id => { const el = $(id); if(el) keep[id] = el.value; });
+  setTimeout(() => {
+    KEEP_IDS.forEach(id => { const el = $(id); if(el) el.value = keep[id]; });
+
+    for(const name in presetState){
+      presetState[name].active = false;
+      presetState[name].checksBefore = {};
+      const btn = document.querySelector(`.preset[data-name="${name}"]`);
+      if(btn) btn.classList.remove('active');
+    }
+    calc();
+  }, 0);
+});
+
+refreshClearBtns();
+calc();
+</script>
+</body>
+</html>
