@@ -239,8 +239,14 @@
 
       <section class="card">
         <h2>基础属性</h2>
-        <div class="row"><label>攻击（局内）</label>
+        <div class="row"><label>局内攻击</label>
           <div class="field"><input id="atk" type="text" inputmode="decimal" disabled value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+        </div>
+        <div class="row"><label>大攻击 %</label>
+          <div class="field"><input id="atkZone" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+        </div>
+        <div class="row"><label>小攻击</label>
+          <div class="field"><input id="inBattleFlatAtk" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
         </div>
         <div class="row"><label>技能倍率</label>
           <div class="field"><input id="mult" type="text" inputmode="decimal" value="100"><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
@@ -327,6 +333,9 @@
     <div class="mrow"><label>易伤 %</label>
       <div class="field"><input id="newYs" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
     </div>
+    <div class="mrow"><label>小攻击</label>
+      <div class="field"><input id="newFlatAtk" type="text" inputmode="decimal" value=""><button type="button" class="clear" onclick="clearField(this,event)" aria-label="清空"></button></div>
+    </div>
 
     <h4>伤害类型</h4>
     <div id="newTypeRows" class="typerows" style="margin-bottom:0"></div>
@@ -361,7 +370,7 @@ const TYPE_SHORT = {
 const FLAT_IDS = new Set([
   'atk','def','lvl',
   'panelAtk','changyuLvlAtk','zhizhiFlat','shenzaoFlat','weaponFlat',
-  'gongyan','changyuAtk','atkPanelInBattle'
+  'gongyan','changyuAtk','atkPanelInBattle','inBattleFlatAtk'
 ]);
 
 function sanitizeNumberInput(el){
@@ -410,7 +419,6 @@ function refreshClearBtns(root){
   });
 }
 
-/* ========= 主面板类型行（带 checkbox） ========= */
 const rowsBox = document.getElementById('typeRows');
 TYPE_CFG.forEach(t => {
   const d = document.createElement('div');
@@ -453,7 +461,7 @@ function getFieldVal(id){
   return isFinite(n) ? n : 0;
 }
 
-/* ========= 攻击面板：估算白值（取整）+ 局内攻击 ========= */
+/* ========= 攻击面板：估算白值 + 局内攻击 ========= */
 function calcAtkPanel(){
   const panelAtk     = num('panelAtk');
   const zhizhiPct    = num('zhizhiPct') / 100;
@@ -472,15 +480,20 @@ function calcAtkPanel(){
               : (panelAtk - changyuLvl - zhizhiFlat - shenzaoFlat - weaponFlat) / denom;
   const white = Math.round(whiteRaw);
 
+  // 局内攻击 = 白值×0.1 + 共研 + 局外攻击 + 场域攻击
   const inBattle = white * 0.1 + gongyan + panelAtk + changyuAtk;
-
-  $('whiteAtkOut').textContent = fmt(white);
 
   if(!$('manualInBattleAtk').checked){
     const inp = $('atkPanelInBattle');
     const v = Math.round(inBattle * 100) / 100;
     inp.value = (isFinite(v) && v !== 0) ? v : '';
   }
+
+  // 基础属性里只显示局内攻击（不计算最终攻击）
+  const curInBattle = num('atkPanelInBattle');
+  $('atk').value = (isFinite(curInBattle) && curInBattle !== 0) ? parseFloat(curInBattle.toFixed(2)) : '';
+  $('whiteAtkOut').textContent = fmt(white);
+
   return { white, inBattle };
 }
 
@@ -519,6 +532,7 @@ function buildPresetLabel(name, vals, checks){
   if(vals.pen)   parts.push(vals.pen + '穿');
   if(vals.crit)  parts.push(vals.crit + '爆伤');
   if(vals.ys)    parts.push(vals.ys + '易伤');
+  if(vals.inBattleFlatAtk) parts.push(vals.inBattleFlatAtk + '小攻');
   TYPE_CFG.forEach(t => {
     if(!checks || !checks[t.k]) return;
     const u = vals['up_' + t.k];
@@ -611,9 +625,11 @@ function resetAll(){
 function calc(){
   calcAtkPanel();
 
-  const atk = num('atkPanelInBattle');
-  $('atk').value = atk !== 0 ? atk : '';
-  refreshClearBtns();
+  // 伤害公式用最终攻击 = 局内攻击 × (1+大攻击) + 小攻击
+  const inBattleAtk = num('atk');
+  const atkZone     = num('atkZone') / 100;
+  const flatAtk     = num('inBattleFlatAtk');
+  const atk = inBattleAtk * (1 + atkZone) + flatAtk;
 
   const mult   = val('mult');
   const crit   = val('crit');
@@ -643,6 +659,7 @@ function calc(){
   if(chk('cb_liushi')) total *= 1 + val('tongche');
 
   $('result').textContent = fmt(total);
+  refreshClearBtns();
 }
 
 function deletePreset(){
@@ -659,7 +676,6 @@ function deletePreset(){
   calc();
 }
 
-/* ========= 新建 / 修改 模态框（无勾选） ========= */
 function openModal(editName){
   if(!editName && editMode) return;
 
@@ -690,6 +706,7 @@ function openModal(editName){
     $('newPen').value   = p.vals.pen   || '';
     $('newCrit').value  = p.vals.crit  || '';
     $('newYs').value    = p.vals.ys    || '';
+    $('newFlatAtk').value = p.vals.inBattleFlatAtk || '';
     TYPE_CFG.forEach(t => {
       $('nup_' + t.k).value = p.vals['up_' + t.k] || '';
       $('nys_' + t.k).value = p.vals['ys_' + t.k] || '';
@@ -704,6 +721,7 @@ function openModal(editName){
     $('newPen').value = '';
     $('newCrit').value = '';
     $('newYs').value = '';
+    $('newFlatAtk').value = '';
     TYPE_CFG.forEach(t => {
       $('nup_' + t.k).value = '';
       $('nys_' + t.k).value = '';
@@ -732,13 +750,14 @@ function saveNewPreset(){
   const pen   = parseFloat($('newPen').value)   || 0;
   const crit  = parseFloat($('newCrit').value)  || 0;
   const ysG   = parseFloat($('newYs').value)    || 0;
+  const flatA = parseFloat($('newFlatAtk').value) || 0;
   if(atkUp) vals.atkUp = atkUp;
   if(dmgUp) vals.dmgUp = dmgUp;
   if(pen)   vals.pen   = pen;
   if(crit)  vals.crit  = crit;
   if(ysG)   vals.ys    = ysG;
+  if(flatA) vals.inBattleFlatAtk = flatA;
 
-  /* 无勾选：填了任一增/易即视为启用该类型 */
   TYPE_CFG.forEach(t => {
     const u = parseFloat($('nup_' + t.k).value) || 0;
     const y = parseFloat($('nys_' + t.k).value) || 0;
@@ -786,7 +805,7 @@ const KEEP_IDS = [
   'def','lvl',
   'panelAtk','zhizhiPct','shenzaoPct','kaohePct','weaponPct',
   'changyuLvlAtk','zhizhiFlat','shenzaoFlat','weaponFlat',
-  'gongyan','changyuAtk'
+  'gongyan','changyuAtk','atkZone','inBattleFlatAtk'
 ];
 
 app.addEventListener('reset', () => {
